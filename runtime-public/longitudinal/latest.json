@@ -1,8 +1,8 @@
 {
   "schema": "flop.longitudinal-latest/v1",
   "methodologyVersion": "1.1.0",
-  "generatedAt": "2026-12-02T11:52:41.186Z",
-  "observationCount": 1165,
+  "generatedAt": "2026-12-02T12:54:35.256Z",
+  "observationCount": 1166,
   "chainHead": "48d1cf46d45d2c363e95322d496222428b10374ea6541d1c41433eb68234998f",
   "metrics": {
     "runtime_availability": {
@@ -152,27 +152,27 @@
     },
     "tclk_parse_rate": {
       "metric": "tclk_parse_rate",
-      "samples": 1165,
-      "observed": 1165,
-      "evaluable": 1165,
+      "samples": 1166,
+      "observed": 1166,
+      "evaluable": 1166,
       "unknown": 0,
-      "coverageDenominator": 1165,
+      "coverageDenominator": 1166,
       "coverage": 1,
       "passRate": 1,
       "unknownRate": 0,
       "coverageThreshold": 0.95,
       "coverageHealth": "SUFFICIENT_COVERAGE",
-      "numerator": 5825,
-      "denominator": 5825,
+      "numerator": 5830,
+      "denominator": 5830,
       "rate": 1,
       "outcomes": {
-        "PASS": 1165,
+        "PASS": 1166,
         "FAIL": 0,
         "DRIFT": 0,
         "UNKNOWN": 0
       },
       "evaluations": {
-        "EVALUATED_PASS": 1165,
+        "EVALUATED_PASS": 1166,
         "EVALUATED_FAIL": 0,
         "UNKNOWN": 0
       },
@@ -240,8 +240,8 @@
   },
   "coverageSlo": {
     "threshold": 0.95,
-    "windowStart": "2026-12-01T11:52:41.186Z",
-    "windowEnd": "2026-12-02T11:52:41.186Z",
+    "windowStart": "2026-12-01T12:54:35.256Z",
+    "windowEnd": "2026-12-02T12:54:35.256Z",
     "status": "PASS",
     "violations": []
   },
