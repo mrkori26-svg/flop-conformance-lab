@@ -1,4 +1,4 @@
-﻿import { readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
 import { tryDecodeFrame } from "@flop-labs/tclk";
 import {
@@ -16,7 +16,7 @@ import { assertDeployedContributionProofShape } from "./technocore-contribution-
 import { verifyContributionJsonV1 } from "./technocore-contribution-vectors.js";
 import { verifyEconomicTestnetSettlement, type EconomicTestnetObservation, type EconomicTestnetExpectation } from "./economic-testnet-profile.js";
 
-export const EXTERNAL_PROFILES = ["tclk-transcript", "technocore-agent", "technocore-contribution-proof", "flop-market-adapter", "direct-rail-f1", "economic-testnet-settlement", "empires-journey", "flop-agent"] as const;
+export const EXTERNAL_PROFILES = ["tclk-transcript", "technocore-agent", "technocore-contribution-proof", "flop-market-adapter", "direct-rail-f1", "economic-testnet-settlement", "empires-journey", "flop-agent", "testnet-voucher-arithmetic"] as const;
 export type ExternalProfile = (typeof EXTERNAL_PROFILES)[number];
 export type PortableCheckStatus = "PASS" | "WARN" | "FAIL" | "SKIP";
 export type PortableResultStatus = "PASS" | "PARTIAL" | "FAIL";
@@ -669,6 +669,32 @@ function verifyEconomicTestnetProfile(rawInput: unknown): PortableConformanceRes
   }
 }
 
+function verifyTestnetVoucherArithmetic(value: unknown): PortableConformanceResult {
+  const profile = "testnet-voucher-arithmetic";
+  const input = asObject(value, "VOUCHER_ARITHMETIC");
+  const unsigned = (name: string) => {
+    const field = input[name];
+    return typeof field === "string" && /^(0|[1-9][0-9]{0,48})$/.test(field) ? BigInt(field) : null;
+  };
+  const effective = unsigned("effectiveFlops"), settled = unsigned("settledGn"), escrow = unsigned("escrowRaw");
+  const numerator = unsigned("rateNumeratorRaw"), denominator = unsigned("rateDenominator");
+  const credited = unsigned("estimatedMinerVoucherRaw");
+  const bits = input.rail === "direct" ? 64n : input.rail === "session" ? 128n : null;
+  const valid = effective !== null && settled !== null && escrow !== null && numerator !== null &&
+    denominator !== null && denominator > 0n && credited !== null && bits !== null;
+  if (!valid) return finalize(profile, {}, [check("arithmetic-input", "FAIL", "Expected canonical unsigned units, a nonzero denominator and a known rail.")]);
+  const gn = effective / 1_000_000_000n;
+  const gnMatches = gn < (1n << bits) && settled === gn;
+  const computed = gn * numerator / denominator;
+  const estimated = computed < escrow ? computed : escrow;
+  return finalize(profile, {}, [
+    check("settled-gn-v1", gnMatches ? "PASS" : "FAIL", "Whole settled G_n must equal floor of effective FLOPs divided by one billion and fit the wire rail."),
+    check("escrow-capped-arithmetic", credited === estimated ? "PASS" : "FAIL",
+      "Compares the escrow-capped estimate using the supplied rational price.",
+      { officialPriceVerified:false, entitlementVerified:false, expectedRaw:estimated.toString() }),
+  ]);
+}
+
 export function verifyExternalProfile(profile: string, input: unknown): PortableConformanceResult {
   if (profile === "tclk-transcript") return verifyTclkTranscript(input);
   if (profile === "technocore-agent") return verifyTechnocoreAgent(input);
@@ -678,5 +704,6 @@ export function verifyExternalProfile(profile: string, input: unknown): Portable
   if (profile === "economic-testnet-settlement") return verifyEconomicTestnetProfile(input);
   if (profile === "empires-journey") return verifyEmpiresJourney(input);
   if (profile === "flop-agent") return verifyFlopAgent(input);
+  if (profile === "testnet-voucher-arithmetic") return verifyTestnetVoucherArithmetic(input);
   throw new Error(`UNKNOWN_EXTERNAL_PROFILE:${profile}`);
 }

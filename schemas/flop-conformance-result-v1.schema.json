@@ -7,7 +7,7 @@
   "required": ["schema", "profile", "profileVersion", "labVersion", "generatedAt", "result", "summary", "checks"],
   "properties": {
     "schema": { "const": "flop-conformance-result/v1" },
-    "profile": { "enum": ["tclk-transcript", "technocore-agent", "flop-market-adapter", "direct-rail-f1"] },
+    "profile": { "enum": ["tclk-transcript", "technocore-agent", "flop-market-adapter", "direct-rail-f1", "testnet-voucher-arithmetic"] },
     "profileVersion": { "const": "1" },
     "labVersion": { "type": "string", "minLength": 1 },
     "generatedAt": { "type": "string", "format": "date-time" },
