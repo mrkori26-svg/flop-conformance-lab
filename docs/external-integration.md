@@ -152,3 +152,8 @@ The useful integration target is not a badge by itself. A downstream repository 
 Use this profile as an admission/release gate for a public direct-rail producer or verifier. It recomputes the Appendix F.1 `task_hash`, verifies the 64-byte `report_data`, and requires evidence that the two recorded legacy task forms plus bare 32-byte report data are rejected. Yellow Paper #61 was resolved by `3c97bbc`, so exact F.1 evidence now returns `PASS`; public runtime compatibility remains separate and is not claimed. See `examples/external-consumer/direct-rail-f1.json`.
 
 The Lab also pins independent Python reproduction evidence from `osr21/flop-protocol-reproducibility-audits@f701db3a211746b65747d69f1e480d8e4500cfb9`. That cross-language agreement is evidence about the public vector only; it is not a claim about private runtimes, deployed compatibility, or upstream ratification.
+
+
+## Profile: `testnet-voucher-arithmetic`
+
+Run `verify --profile testnet-voucher-arithmetic --input examples/external-consumer/testnet-voucher-arithmetic.json` to check a mining voucher estimate. The profile recomputes settled `G_n` for `flop-wire-v1`, checks the direct or session wire width, and applies the escrow cap using the supplied rational rate. Use decimal strings for all amounts in base units. The report marks the official rate and entitlement as unverified.
