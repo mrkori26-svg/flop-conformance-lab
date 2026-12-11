@@ -16,7 +16,7 @@ import { assertDeployedContributionProofShape } from "./technocore-contribution-
 import { verifyContributionJsonV1 } from "./technocore-contribution-vectors.js";
 import { verifyEconomicTestnetSettlement, type EconomicTestnetObservation, type EconomicTestnetExpectation } from "./economic-testnet-profile.js";
 
-export const EXTERNAL_PROFILES = ["tclk-transcript", "technocore-agent", "technocore-contribution-proof", "flop-market-adapter", "direct-rail-f1", "economic-testnet-settlement", "empires-journey", "flop-agent", "testnet-voucher-arithmetic"] as const;
+export const EXTERNAL_PROFILES = ["tclk-transcript", "technocore-agent", "technocore-contribution-proof", "flop-market-adapter", "direct-rail-f1", "economic-testnet-settlement", "empires-journey", "flop-agent", "testnet-voucher-arithmetic", "testnet-channel-history"] as const;
 export type ExternalProfile = (typeof EXTERNAL_PROFILES)[number];
 export type PortableCheckStatus = "PASS" | "WARN" | "FAIL" | "SKIP";
 export type PortableResultStatus = "PASS" | "PARTIAL" | "FAIL";
@@ -695,6 +695,69 @@ function verifyTestnetVoucherArithmetic(value: unknown): PortableConformanceResu
   ]);
 }
 
+function verifyTestnetChannelHistory(value: unknown): PortableConformanceResult {
+  const profile = "testnet-channel-history";
+  const hash = (field:unknown) => typeof field==="string" && /^0x[0-9a-f]{64}$/.test(field);
+  const height = (field:unknown):field is number => typeof field==="number" && Number.isSafeInteger(field) && field>0;
+  const raw = (field:unknown) => {
+    if (typeof field!=="string" || !/^(0|[1-9][0-9]{0,41})$/.test(field)) throw Error("CHANNEL_HISTORY_AMOUNT_INVALID");
+    return BigInt(field);
+  };
+  try {
+    const input = asObject(value,"CHANNEL_HISTORY"), anchor = input.height;
+    if (input.schema!=="flop.finalized-testnet-channel-history/v1" ||
+        input.genesis!=="0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800" ||
+        !height(anchor) || !hash(input.hash) || !Array.isArray(input.rows) || input.rows.length>1000)
+      throw Error("CHANNEL_HISTORY_ANCHOR_INVALID");
+    const coverage = asObject(input.coverage,"CHANNEL_COVERAGE"), totals = asObject(input.totals,"CHANNEL_TOTALS");
+    const statuses = {SETTLED:0,REFUNDED:0,UNVERIFIED:0};
+    const knownChannels=new Set<unknown>(), fees=new Map<string,bigint>();
+    const sums={escrowRaw:0n,minerPaidRaw:0n,refundRaw:0n,validatorFeeRaw:0n,auditFeeRaw:0n,burnedRaw:0n,settledGn:0n,unallocatedRaw:0n};
+    let incompleteFees=false;
+    for (const value of input.rows) {
+      const row=asObject(value,"CHANNEL_ROW"), state=row.status;
+      if ((state!=="SETTLED" && state!=="REFUNDED" && state!=="UNVERIFIED") || !hash(row.channel) || knownChannels.has(row.channel))
+        throw Error("DUPLICATE_OR_INVALID_CHANNEL_ROW");
+      knownChannels.add(row.channel);
+      statuses[state]++;
+      if (state==="UNVERIFIED") continue;
+      const ref=asObject(row.ref,"CHANNEL_BLOCKS");
+      if (!hash(ref.openHash) || !hash(ref.terminalHash) || !height(row.openBlock) || !height(row.terminalBlock) ||
+          row.openBlock>row.terminalBlock || row.terminalBlock>anchor) throw Error("CHANNEL_BLOCK_RANGE_INVALID");
+      const escrow=raw(row.escrowRaw), unallocated=raw(row.unallocatedRaw);
+      const parts=state==="SETTLED" ? {minerPaidRaw:raw(row.minerPaidRaw),validatorFeeRaw:raw(row.validatorFeeRaw),
+        auditFeeRaw:raw(row.auditFeeRaw),burnedRaw:raw(row.burnedRaw),refundRaw:0n} :
+        {minerPaidRaw:0n,validatorFeeRaw:0n,auditFeeRaw:0n,burnedRaw:0n,refundRaw:raw(row.refundRaw)};
+      if (escrow<=0n || Object.values(parts).reduce((sum,n)=>sum+n,unallocated)!==escrow)
+        throw Error("CHANNEL_ESCROW_NOT_CONSERVED");
+      sums.escrowRaw+=escrow;
+      sums.unallocatedRaw+=unallocated;
+      for (const key of Object.keys(parts) as (keyof typeof parts)[]) sums[key]+=parts[key];
+      if (state==="SETTLED") sums.settledGn+=raw(row.settledGn);
+      if (row.walletFeeClaims===undefined) { incompleteFees=true; continue; }
+      if (!Array.isArray(row.walletFeeClaims) || row.walletFeeClaims.length>2) throw Error("CHANNEL_FEE_CLAIMS_INVALID");
+      for (const value of row.walletFeeClaims) {
+        const fee=asObject(value,"FEE_REFERENCE");
+        if ((fee.blockHash!==ref.openHash && fee.blockHash!==ref.terminalHash) || typeof fee.index!=="number" ||
+            !Number.isSafeInteger(fee.index) || fee.index<0) throw Error("FEE_REFERENCE_UNBOUND");
+        const key=String(fee.blockHash)+":"+fee.index, amount=raw(fee.amountRaw), prior=fees.get(key);
+        if (prior!==undefined && prior!==amount) throw Error("CONFLICTING_WALLET_FEE");
+        fees.set(key,amount);
+      }
+    }
+    if (coverage.indexDiscovered!==knownChannels.size || coverage.settled!==statuses.SETTLED ||
+        coverage.refunded!==statuses.REFUNDED || coverage.unverified!==statuses.UNVERIFIED) throw Error("CHANNEL_COVERAGE_MISMATCH");
+    const amountsMatch=Object.entries(sums).every(([key,total])=>raw(totals[key])===total);
+    const feesMatch=incompleteFees || raw(totals.walletOpeningAndTerminalFeeRaw)===[...fees.values()].reduce((sum,n)=>sum+n,0n);
+    return finalize(profile,{},[
+      check("channel-coverage",statuses.UNVERIFIED ? "WARN" : "PASS","The supplied rows have unique channel IDs and match the reported coverage.",
+        {finalityIndependentlyVerified:false,officialEligibilityVerified:false}),
+      check("channel-conservation",amountsMatch?"PASS":"FAIL","The reported escrow, payments, refunds, compute and protocol costs agree with the retained rows."),
+      check("unique-wallet-fees",incompleteFees?"WARN":feesMatch?"PASS":"FAIL","Wallet fees require one amount per finalized extrinsic reference."),
+    ]);
+  } catch (error) { return failureResult(profile,{},error); }
+}
+
 export function verifyExternalProfile(profile: string, input: unknown): PortableConformanceResult {
   if (profile === "tclk-transcript") return verifyTclkTranscript(input);
   if (profile === "technocore-agent") return verifyTechnocoreAgent(input);
@@ -705,5 +768,6 @@ export function verifyExternalProfile(profile: string, input: unknown): Portable
   if (profile === "empires-journey") return verifyEmpiresJourney(input);
   if (profile === "flop-agent") return verifyFlopAgent(input);
   if (profile === "testnet-voucher-arithmetic") return verifyTestnetVoucherArithmetic(input);
+  if (profile === "testnet-channel-history") return verifyTestnetChannelHistory(input);
   throw new Error(`UNKNOWN_EXTERNAL_PROFILE:${profile}`);
 }

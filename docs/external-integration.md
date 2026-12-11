@@ -157,3 +157,7 @@ The Lab also pins independent Python reproduction evidence from `osr21/flop-prot
 ## Profile: `testnet-voucher-arithmetic`
 
 Run `verify --profile testnet-voucher-arithmetic --input examples/external-consumer/testnet-voucher-arithmetic.json` to check a mining voucher estimate. The profile recomputes settled `G_n` for `flop-wire-v1`, checks the direct or session wire width, and applies the escrow cap using the supplied rational rate. Use decimal strings for all amounts in base units. The report marks the official rate and entitlement as unverified.
+
+## Profile: `testnet-channel-history`
+
+Pass the retained `flop.finalized-testnet-channel-history/v1` artifact to `verify --profile testnet-channel-history --input history.json`. The profile checks unique channel IDs, indexed coverage, escrow conservation against payouts and refunds, and wallet fee deduplication by finalized block hash and extrinsic index. Retain the chain proofs separately for independent finality and funds-provenance verification.
