@@ -1,6 +1,6 @@
 {
   "schema": "flop.protocol-evolution-history.v1",
-  "generatedAt": "2026-12-20T17:40:59.158Z",
+  "generatedAt": "2026-12-20T18:44:35.568Z",
   "records": [
     {
       "schema": "flop.protocol-evolution-record.v1",
@@ -39441,10 +39441,45 @@
         "algorithm": "sha256",
         "digest": "630abd39014af0612c62b3714bf4a4d4d1257481a2d43784ada609dac7917fe7"
       }
+    },
+    {
+      "schema": "flop.protocol-evolution-record.v1",
+      "id": "technocore-pr-800-retained-floor:eyJkZXRhaWxfc3RhdGUiOiJGVUxMX1BSX01FVEFEQVRBIiwiaGVhZF9zaGEiOiI3NzA3Yzk4YTQwNDZkOTc2ZGZjYzJmNDk1YTA5NGViNDk4ZGJhMjdmIiwibWVyZ2VkIjpmYWxzZSwic3RhdGUiOiJvcGVuIiwidXBkYXRlZF9hdCI6IjIwMjYtMTItMjBUMTc6MTU6MTFaIn0->eyJkZXRhaWxfc3RhdGUiOiJGVUxMX1BSX01FVEFEQVRBIiwiaGVhZF9zaGEiOiI3NzA3Yzk4YTQwNDZkOTc2ZGZjYzJmNDk1YTA5NGViNDk4ZGJhMjdmIiwibWVyZ2VkIjpmYWxzZSwic3RhdGUiOiJvcGVuIiwidXBkYXRlZF9hdCI6IjIwMjYtMTItMjBUMTg6MzA6MDBaIn0",
+      "sourceId": "technocore-pr-800-retained-floor",
+      "observedAt": "2026-12-20T18:44:08.114Z",
+      "affected": [
+        "technocore.retained-window-proof"
+      ],
+      "before": {
+        "fingerprint": "eyJkZXRhaWxfc3RhdGUiOiJGVUxMX1BSX01FVEFEQVRBIiwiaGVhZF9zaGEiOiI3NzA3Yzk4YTQwNDZkOTc2ZGZjYzJmNDk1YTA5NGViNDk4ZGJhMjdmIiwibWVyZ2VkIjpmYWxzZSwic3RhdGUiOiJvcGVuIiwidXBkYXRlZF9hdCI6IjIwMjYtMTItMjBUMTc6MTU6MTFaIn0",
+        "result": "PASS",
+        "evidenceRef": null
+      },
+      "change": {
+        "kind": "PR_CHANGE",
+        "fingerprint": "eyJkZXRhaWxfc3RhdGUiOiJGVUxMX1BSX01FVEFEQVRBIiwiaGVhZF9zaGEiOiI3NzA3Yzk4YTQwNDZkOTc2ZGZjYzJmNDk1YTA5NGViNDk4ZGJhMjdmIiwibWVyZ2VkIjpmYWxzZSwic3RhdGUiOiJvcGVuIiwidXBkYXRlZF9hdCI6IjIwMjYtMTItMjBUMTg6MzA6MDBaIn0",
+        "reproductionStatus": "PENDING",
+        "evidenceRef": null,
+        "note": null
+      },
+      "after": {
+        "status": "DETECTED",
+        "result": null,
+        "resolutionRef": null,
+        "replayEvidenceRef": null
+      },
+      "provenance": {
+        "handoffId": "technocore-pr-800-retained-floor:0",
+        "upstreamUrl": null
+      },
+      "integrity": {
+        "algorithm": "sha256",
+        "digest": "9f7c9bc556e3c0b8083ff14a9c0fdedd804d510f637ed1b62884677089948935"
+      }
     }
   ],
   "summary": {
-    "DETECTED": 1083,
+    "DETECTED": 1084,
     "REPRODUCED": 0,
     "UPSTREAM_POSTED": 0,
     "UPSTREAM_RESOLVED": 0,
